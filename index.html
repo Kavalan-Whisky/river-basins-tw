@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台灣河川流域探索｜24 條主要河川地圖・長度・流域面積</title>
+<meta name="description" content="台灣 24 條主要河川探索：示意地圖、長度、流域面積、平均流量約略值，排序篩選、比較圖與水系分類概念。數據為約略值，以水利署公告為準。">
+<style>
+:root{--bg:#0b1a24;--card:#122936;--card2:#18364a;--ink:#ecf6fb;--muted:#9dbecf;--line:#24506b;--accent:#38bdf8;--accent2:#fbbf24;--radius:16px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;background:linear-gradient(180deg,#08141d,#0b1a24 40%);color:var(--ink);line-height:1.6}
+header{padding:28px 16px 8px;text-align:center}
+header h1{margin:0;font-size:clamp(1.5rem,5vw,2.3rem)}
+header p{color:var(--muted);max-width:780px;margin:8px auto}
+.badge{display:inline-block;background:#3a2b07;color:var(--accent2);border:1px solid #6b5210;border-radius:999px;padding:2px 12px;font-size:.82rem;margin-top:6px}
+main{max-width:1100px;margin:0 auto;padding:12px 14px 40px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.card h2{margin:0 0 6px;font-size:1.15rem}
+.sub{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+.layout{display:grid;gap:16px}
+@media(min-width:880px){.layout{grid-template-columns:380px 1fr}}
+.map-wrap{text-align:center}
+svg{max-width:100%;height:auto}
+.river-path{fill:none;stroke-width:3;stroke-linecap:round;cursor:pointer;opacity:.75}
+.river-path:hover{opacity:1;stroke-width:5}
+.river-path.selected{stroke:#fbbf24;stroke-width:6;opacity:1}
+.river-path.dim{opacity:.15}
+.map-label{fill:#cfe8f5;font-size:11px;pointer-events:none}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.controls button,.controls select,.controls input{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.95rem}
+.controls button{cursor:pointer}
+.controls button.active{background:var(--accent);color:#04222f;font-weight:700;border-color:var(--accent)}
+.controls input{flex:1;min-width:140px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.kpi b{display:block;font-size:1.25rem;color:var(--accent)}
+.kpi span{color:var(--muted);font-size:.85rem}
+.river-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+.river-card{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;width:100%}
+.river-card:hover{border-color:var(--accent)}
+.river-card.selected{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2)}
+.river-card h3{margin:0 0 4px;font-size:1.05rem}
+.river-card .meta{color:var(--muted);font-size:.87rem}
+.tag{display:inline-block;border-radius:999px;padding:0 9px;font-size:.78rem;border:1px solid var(--line);margin-right:4px}
+.detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.detail-grid .kpi b{font-size:1.15rem}
+canvas{width:100%;height:auto;display:block;background:var(--card2);border-radius:12px}
+.note{background:#0e2434;border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;font-size:.92rem;color:#d3e9f4}
+.quiz-opts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.quiz-opts button{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 16px;cursor:pointer;font-size:1rem}
+.quiz-opts button.correct{background:#14532d;border-color:#22c55e}
+.quiz-opts button.wrong{background:#5b1a1a;border-color:#ef4444}
+footer{max-width:1100px;margin:0 auto;padding:0 16px 36px;color:var(--muted);font-size:.88rem}
+footer .card{padding:16px 18px}
+.empty{color:var(--muted);text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏞️ 台灣河川流域探索</h1>
+  <p>台灣山高水急，河川短促、坡陡流急，雨季洪水與旱季枯水對比鮮明。點選地圖或卡片，認識 24 條主要河川的長度、流域面積與流量量級，比較西部大河與東部溪流的性格差異。</p>
+  <span class="badge">⚠️ 長度／流域／流量為約略值・地圖為示意・以經濟部水利署公告為準</span>
+</header>
+<main>
+  <section class="card">
+    <div class="kpis" id="statKpis"></div>
+  </section>
+
+  <div class="layout">
+    <section class="card map-wrap">
+      <h2>🗺️ 河川示意地圖</h2>
+      <p class="sub">示意圖，非測量地圖：河道位置與走向經簡化，僅呈現相對位置。點河道可選取。</p>
+      <svg id="riverMap" viewBox="0 0 320 440" role="img" aria-label="台灣河川示意地圖"></svg>
+      <p class="sub" id="mapLegend"></p>
+    </section>
+
+    <section class="card" id="detailCard">
+      <h2 id="detailTitle">河川詳情</h2>
+      <p class="sub" id="detailSub">點選地圖上的河道或下方卡片查看。</p>
+      <div class="detail-grid" id="detailGrid"></div>
+      <p id="detailNote" class="note" hidden></p>
+      <p class="sub" id="detailMeta" style="margin-top:10px"></p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>🔍 搜尋・篩選・排序</h2>
+    <div class="controls">
+      <input type="search" id="searchInput" placeholder="搜尋河川名稱、縣市或出海口…" aria-label="搜尋河川">
+      <select id="sortSelect" aria-label="排序方式">
+        <option value="length">依長度（長→短）</option>
+        <option value="basin">依流域面積（大→小）</option>
+        <option value="flow">依平均流量（大→小）</option>
+        <option value="name">依名稱筆畫</option>
+      </select>
+    </div>
+    <div class="controls" id="regionBtns"></div>
+    <p class="sub" id="countText"></p>
+    <div class="river-grid" id="riverGrid"></div>
+    <p class="empty" id="emptyText" hidden>找不到符合條件的河川，請調整搜尋或篩選。</p>
+  </section>
+
+  <section class="card">
+    <h2>📊 河川比較圖</h2>
+    <p class="sub">前 10 名比較（約略值）。切換指標，看看「最長」與「流域最大」是不是同一條河。</p>
+    <div class="controls" id="metricBtns">
+      <button type="button" data-metric="length" class="active">長度 km</button>
+      <button type="button" data-metric="basin">流域面積 km²</button>
+      <button type="button" data-metric="flow">平均流量 m³/s（約）</button>
+    </div>
+    <canvas id="compareChart" width="1000" height="380" aria-label="河川比較長條圖"></canvas>
+  </section>
+
+  <div class="layout" style="grid-template-columns:1fr">
+    <section class="card">
+      <h2>🧭 水系分類概念：誰管這條河？</h2>
+      <p class="sub" style="margin:0">
+        台灣河川依管理權責大致分為：<b>中央管河川</b>（跨縣市、流域重要者，由經濟部水利署及各河川分署管理，本頁多數大河屬此概念）、<b>縣市管河川</b>（流經單一縣市為主，由地方政府管理）、以及<b>區域排水</b>（農田與都市排水渠道系統）。同一「水系」由主流與支流組成，例如基隆河是淡水河水系的重要支流——談防洪與水質時，要以整個流域（集水區）為單位思考，上游的土地利用會影響下游。本頁分類僅為概念示意，實際公告分類與管理機關以水利署為準。
+      </p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>🎯 河川小測驗</h2>
+    <p class="sub" id="quizScore">答對 0 / 0 題</p>
+    <p id="quizQ" style="font-size:1.05rem;font-weight:600"></p>
+    <div class="quiz-opts" id="quizOpts"></div>
+    <p class="sub" id="quizFeedback"></p>
+    <div class="controls"><button type="button" id="quizNext">下一題 →</button></div>
+  </section>
+</main>
+<footer>
+  <div class="card">
+    <b>免責聲明</b>：本站為非官方、非營利的教育用途網站。河川長度、流域面積與平均流量為約略值（流量受季節與測站位置影響甚大，僅呈現量級），地圖為簡化示意圖、非測量成果，<b>非經濟部水利署官方資料</b>；正式數據、河川公告分類與防汛資訊請以水利署及各河川分署公布為準。颱風豪雨期間請勿前往河川區域活動，並留意官方警戒資訊。
+  </div>
+</footer>
+<script>
+(function(){
+'use strict';
+var REGIONS={'北':'#38bdf8','中':'#34d399','南':'#fbbf24','東':'#f472b6'};
+/* 約略值：length km、basin km²、flow 平均流量 m³/s 量級；path 為示意地圖座標 */
+var RIVERS=[
+{id:'zhuoshui',name:'濁水溪',region:'中',length:187,basin:3157,flow:60,source:'合歡山主峰東麓',mouth:'彰化縣大城鄉／雲林縣麥寮鄉間出海',counties:'南投、彰化、雲林',system:'濁水溪水系・主流',note:'台灣最長的河川，因含沙量高、水色濁黃得名；沖積出彰化平原，也是重要農業灌溉水源。',path:[[198,212],[160,208],[118,204],[88,202]]},
+{id:'gaoping',name:'高屏溪',region:'南',length:171,basin:3257,flow:90,source:'玉山東峰',mouth:'高雄市林園區／屏東縣新園鄉間出海',counties:'高雄、屏東',system:'高屏溪水系・主流',note:'台灣流域面積最大的河川，由荖濃溪、旗山溪等匯流而成，是高雄地區重要水源。',path:[[188,330],[168,345],[142,358],[118,370]]},
+{id:'tamsui',name:'淡水河',region:'北',length:159,basin:2726,flow:65,source:'大霸尖山（大漢溪源頭）',mouth:'新北市淡水區／八里區間出海',counties:'台北、新北、桃園、新竹',system:'淡水河水系・主流',note:'大漢溪、新店溪、基隆河三大支流匯流，流經大台北都會區；河口淡水夕照聞名。',path:[[172,108],[188,82],[192,58],[188,44]]},
+{id:'zengwen',name:'曾文溪',region:'南',length:139,basin:1177,flow:35,source:'阿里山山脈',mouth:'台南市安南區出海',counties:'嘉義、台南',system:'曾文溪水系・主流',note:'上游建有台灣最大的曾文水庫，攸關嘉南平原灌溉與南部供水。',path:[[168,298],[132,297],[102,296]]},
+{id:'dajia',name:'大甲溪',region:'中',length:124,basin:1236,flow:45,source:'南湖大山東峰',mouth:'台中市大甲區／清水區間出海',counties:'台中',system:'大甲溪水系・主流',note:'水力資源豐富，沿線多座水力發電廠與德基水庫；谷關溫泉位於其支流沿岸。',path:[[180,152],[142,147],[106,142],[86,140]]},
+{id:'wu',name:'烏溪',region:'中',length:116,basin:2026,flow:55,source:'合歡山西麓',mouth:'台中市龍井區／彰化縣伸港鄉間出海',counties:'南投、台中、彰化',system:'烏溪水系・主流',note:'又稱大肚溪上游段水系的一部分概念常被混用；流域涵蓋埔里盆地與台中盆地南緣。',path:[[190,196],[152,190],[114,184],[90,182]]},
+{id:'xiuguluan',name:'秀姑巒溪',region:'東',length:104,basin:1790,flow:70,source:'中央山脈秀姑巒山',mouth:'花蓮縣豐濱鄉出海',counties:'花蓮、台東',system:'秀姑巒溪水系・主流',note:'東部最長河川，切穿海岸山脈形成壯麗峽谷，泛舟活動聞名。',path:[[202,238],[224,230],[242,222]]},
+{id:'jilong',name:'基隆河',region:'北',length:96,basin:501,flow:25,source:'新北市平溪區',mouth:'台北市士林區匯入淡水河',counties:'新北、台北、基隆',system:'淡水河水系・支流',note:'上游十分瀑布、平溪天燈沿岸；下游流經台北市區，員山子分洪道為重要防洪設施。',path:[[232,84],[216,64],[198,52]]},
+{id:'beinan',name:'卑南溪',region:'東',length:84,basin:1603,flow:55,source:'中央山脈南段',mouth:'台東市出海',counties:'台東',system:'卑南溪水系・主流',note:'台東最大河川，沖積出台東平原；冬季枯水期河床揚塵是地方課題。',path:[[196,316],[210,328],[220,342]]},
+{id:'beigang',name:'北港溪',region:'中',length:82,basin:645,flow:18,source:'阿里山山脈西北麓',mouth:'雲林縣口湖鄉出海',counties:'雲林、嘉義',system:'北港溪水系・主流',note:'流經北港朝天宮一帶，雲林平原重要排水與灌溉河川。',path:[[152,244],[118,242],[92,240]]},
+{id:'bazhang',name:'八掌溪',region:'南',length:81,basin:475,flow:14,source:'阿里山山脈',mouth:'嘉義縣布袋鎮／台南市北門區間出海',counties:'嘉義、台南',system:'八掌溪水系・主流',note:'嘉義與台南的界河之一，下游濕地與鹽田景觀相連。',path:[[152,278],[118,276],[92,274]]},
+{id:'puzhi',name:'朴子溪',region:'南',length:76,basin:427,flow:12,source:'阿里山山脈西麓',mouth:'嘉義縣東石鄉出海',counties:'嘉義',system:'朴子溪水系・主流',note:'流經朴子市，河口東石漁港與鰲鼓濕地為賞鳥熱點。',path:[[146,262],[116,260],[90,258]]},
+{id:'lanyang',name:'蘭陽溪',region:'東',length:73,basin:978,flow:60,source:'南湖大山',mouth:'宜蘭縣壯圍鄉／五結鄉間出海',counties:'宜蘭',system:'蘭陽溪水系・主流',note:'沖積出蘭陽平原，流量豐沛；上游武陵農場、思源埡口一帶生態豐富。',path:[[208,128],[232,110],[250,94]]},
+{id:'dadu',name:'大肚溪',region:'中',length:65,basin:1006,flow:30,source:'中央山脈西麓（烏溪下游段）',mouth:'台中市龍井區出海',counties:'台中、彰化',system:'大肚溪水系・主流',note:'台中與彰化界河，河口濕地是候鳥重要棲地。',path:[[168,172],[134,168],[100,165],[86,163]]},
+{id:'touqian',name:'頭前溪',region:'北',length:63,basin:566,flow:20,source:'雪山山脈',mouth:'新竹市出海',counties:'新竹',system:'頭前溪水系・主流',note:'新竹地區重要水源，隆恩堰取水供應民生與科學園區用水。',path:[[152,104],[124,95],[102,88]]},
+{id:'houlong',name:'後龍溪',region:'中',length:58,basin:536,flow:16,source:'雪山山脈西麓',mouth:'苗栗縣後龍鎮出海',counties:'苗栗',system:'後龍溪水系・主流',note:'苗栗縣最大河川，流經苗栗市與後龍，河口海岸景觀開闊。',path:[[148,134],[118,127],[94,121]]},
+{id:'hualian',name:'花蓮溪',region:'東',length:57,basin:1507,flow:50,source:'中央山脈東麓',mouth:'花蓮縣吉安鄉出海',counties:'花蓮',system:'花蓮溪水系・主流',note:'流域面積大、支流眾多，沖積花蓮平原；木瓜溪等支流峽谷景觀壯麗。',path:[[200,178],[226,173],[246,168]]},
+{id:'liwu',name:'立霧溪',region:'東',length:55,basin:616,flow:35,source:'合歡山東麓',mouth:'花蓮縣新城鄉出海',counties:'花蓮',system:'立霧溪水系・主流',note:'太魯閣峽谷的雕刻者——燕子口、九曲洞皆為立霧溪切穿大理岩的傑作。',path:[[206,146],[230,140],[248,134]]},
+{id:'heping',name:'和平溪',region:'東',length:48,basin:561,flow:30,source:'南湖大山東麓',mouth:'花蓮縣秀林鄉和平村出海',counties:'花蓮、宜蘭',system:'和平溪水系・主流',note:'宜蘭與花蓮界河，河口和平港與水泥工業專區相鄰。',path:[[202,120],[228,114],[250,108]]},
+{id:'fengshan',name:'鳳山溪',region:'北',length:46,basin:250,flow:8,source:'雪山山脈西麓',mouth:'新竹縣竹北市出海',counties:'新竹',system:'鳳山溪水系・主流',note:'流經關西、竹東、竹北，新竹縣重要河川，沿岸客家聚落密集。',path:[[150,86],[124,77],[106,69]]},
+{id:'donggang',name:'東港溪',region:'南',length:44,basin:472,flow:15,source:'中央山脈南段西麓',mouth:'屏東縣東港鎮出海',counties:'屏東',system:'東港溪水系・主流',note:'屏東平原重要河川，河口東港漁港以黑鮪魚聞名。',path:[[178,356],[152,370],[134,382]]},
+{id:'linbian',name:'林邊溪',region:'南',length:42,basin:336,flow:12,source:'中央山脈南段',mouth:'屏東縣林邊鄉出海',counties:'屏東',system:'林邊溪水系・主流',note:'流經來義、林邊，颱風豪雨時山區土石流與下游淹水風險受關注。',path:[[188,368],[164,384],[148,396]]},
+{id:'yanshui',name:'鹽水溪',region:'南',length:41,basin:343,flow:6,source:'台南丘陵',mouth:'台南市安南區出海',counties:'台南',system:'鹽水溪水系・主流',note:'流經台南市區北緣，下游四草濕地與紅樹林生態豐富。',path:[[142,320],[116,319],[98,317]]},
+{id:'zhiben',name:'知本溪',region:'東',length:39,basin:325,flow:14,source:'中央山脈南段東麓',mouth:'台東市知本出海',counties:'台東',system:'知本溪水系・主流',note:'知本溫泉位於其支流沿岸，是台東著名溫泉區。',path:[[192,344],[204,354],[212,366]]}
+];
+var state={region:'全部',sort:'length',search:'',selectedId:'zhuoshui',metric:'length',
+ quiz:{answered:0,correct:0,current:null,locked:false}};
+function $(id){return document.getElementById(id);}
+function fmt(v){return v.toLocaleString('zh-Hant-TW');}
+function byId(id){for(var i=0;i<RIVERS.length;i++)if(RIVERS[i].id===id)return RIVERS[i];return null;}
+
+function filterRivers(){
+ var q=state.search.trim();
+ return RIVERS.filter(function(r){
+   if(state.region!=='全部'&&r.region!==state.region)return false;
+   if(q&&!(r.name.indexOf(q)>=0||r.counties.indexOf(q)>=0||r.mouth.indexOf(q)>=0||r.source.indexOf(q)>=0))return false;
+   return true;
+ });
+}
+function sortRivers(list,key){
+ var arr=list.slice();
+ if(key==='name')arr.sort(function(a,b){return a.name.localeCompare(b.name,'zh-Hant');});
+ else arr.sort(function(a,b){return b[key]-a[key];});
+ return arr;
+}
+function stats(){
+ var longest=RIVERS.reduce(function(a,r){return r.length>a.length?r:a;});
+ var biggest=RIVERS.reduce(function(a,r){return r.basin>a.basin?r:a;});
+ var wettest=RIVERS.reduce(function(a,r){return r.flow>a.flow?r:a;});
+ var totalLength=RIVERS.reduce(function(a,r){return a+r.length;},0);
+ return{count:RIVERS.length,longest:longest,biggest:biggest,wettest:wettest,totalLength:totalLength};
+}
+function compareData(metric,n){
+ return sortRivers(RIVERS,metric).slice(0,n||10);
+}
+
+/* ---------- 地圖 ---------- */
+var TAIWAN_OUTLINE='205,26 232,44 250,72 254,104 248,146 241,190 233,238 224,288 208,338 188,384 169,413 146,390 124,348 104,300 90,248 80,196 78,146 90,102 116,63 158,37';
+function buildMap(){
+ var svg=$('riverMap');if(!svg)return;
+ var html='<polygon points="'+TAIWAN_OUTLINE+'" fill="#17394f" stroke="#38bdf8" stroke-width="1.5"/>';
+ RIVERS.forEach(function(r){
+   var pts=r.path.map(function(p){return p.join(',');}).join(' ');
+   html+='<polyline class="river-path" data-river="'+r.id+'" points="'+pts+'" stroke="'+REGIONS[r.region]+'"><title>'+r.name+'</title></polyline>';
+ });
+ /* 主要河川標籤（河口附近） */
+ ['zhuoshui','gaoping','tamsui','dajia','xiuguluan','lanyang','beinan','zengwen'].forEach(function(id){
+   var r=byId(id),m=r.path[r.path.length-1];
+   var anchor=m[0]>200?'start':'end',dx=m[0]>200?4:-4;
+   html+='<text class="map-label" x="'+(m[0]+dx)+'" y="'+(m[1]+3)+'" text-anchor="'+anchor+'">'+r.name+'</text>';
+ });
+ html+='<text class="map-label" x="150" y="24">北</text><text class="map-label" x="150" y="432">南</text>';
+ svg.innerHTML=html;
+ Array.prototype.forEach.call(svg.querySelectorAll('[data-river]'),function(el){
+   el.addEventListener('click',function(){selectRiver(el.getAttribute('data-river'));});
+ });
+ $('mapLegend').innerHTML=Object.keys(REGIONS).map(function(k){
+   return '<span class="tag" style="color:'+REGIONS[k]+'">● '+k+'部</span>';
+ }).join('')+'<span class="tag" style="color:#fbbf24">● 已選取</span>';
+}
+function refreshMap(){
+ var visible={};filterRivers().forEach(function(r){visible[r.id]=true;});
+ Array.prototype.forEach.call(document.querySelectorAll('#riverMap [data-river]'),function(el){
+   var id=el.getAttribute('data-river');
+   el.classList.toggle('selected',id===state.selectedId);
+   el.classList.toggle('dim',!visible[id]);
+ });
+}
+
+/* ---------- 詳情與列表 ---------- */
+function selectRiver(id){
+ var r=byId(id);if(!r)return null;
+ state.selectedId=id;
+ $('detailTitle').textContent='🌊 '+r.name;
+ $('detailSub').textContent=r.system+'・'+r.region+'部・流經：'+r.counties+'（數值為約略值）';
+ $('detailGrid').innerHTML=
+  '<div class="kpi"><b>'+fmt(r.length)+' km</b><span>河川長度（約）</span></div>'+
+  '<div class="kpi"><b>'+fmt(r.basin)+' km²</b><span>流域面積（約）</span></div>'+
+  '<div class="kpi"><b>'+fmt(r.flow)+' m³/s</b><span>平均流量量級（約）</span></div>'+
+  '<div class="kpi"><b>'+(r.basin/r.length).toFixed(1)+' km</b><span>流域寬度指標（面積÷長度）</span></div>';
+ var note=$('detailNote');note.hidden=false;note.textContent=r.note;
+ $('detailMeta').textContent='源頭：'+r.source+'　→　出海口／匯流處：'+r.mouth;
+ refreshMap();renderList();drawCompare();
+ return r;
+}
+function renderList(){
+ var list=sortRivers(filterRivers(),state.sort);
+ $('countText').textContent='顯示 '+list.length+' / '+RIVERS.length+' 條河川'+(state.region!=='全部'?'（'+state.region+'部）':'');
+ $('emptyText').hidden=list.length>0;
+ $('riverGrid').innerHTML=list.map(function(r){
+   return '<button type="button" class="river-card'+(r.id===state.selectedId?' selected':'')+'" data-card="'+r.id+'">'+
+    '<h3><span style="color:'+REGIONS[r.region]+'">●</span> '+r.name+'</h3>'+
+    '<div class="meta">長約 '+fmt(r.length)+' km・流域約 '+fmt(r.basin)+' km²<br>平均流量約 '+fmt(r.flow)+' m³/s・'+r.counties+'</div></button>';
+ }).join('');
+ Array.prototype.forEach.call(document.querySelectorAll('[data-card]'),function(el){
+   el.addEventListener('click',function(){selectRiver(el.getAttribute('data-card'));});
+ });
+ refreshMap();
+}
+function drawCompare(){
+ var cv=$('compareChart');if(!cv||!cv.getContext)return;
+ var ctx=cv.getContext('2d');if(!ctx)return;
+ var data=compareData(state.metric,10);
+ var unit={length:'km',basin:'km²',flow:'m³/s'}[state.metric];
+ var W=cv.width,H=cv.height,padL=86,padR=90,padT=14,rowH=(H-padT-10)/data.length;
+ var max=data[0][state.metric];
+ ctx.clearRect(0,0,W,H);ctx.font='15px system-ui';
+ data.forEach(function(r,i){
+   var y=padT+i*rowH,bw=(W-padL-padR)*r[state.metric]/max;
+   ctx.fillStyle='#cfe8f5';ctx.textAlign='right';ctx.fillText(r.name,padL-8,y+rowH*0.62);
+   ctx.fillStyle=r.id===state.selectedId?'#fbbf24':REGIONS[r.region];
+   ctx.fillRect(padL,y+3,bw,rowH-9);
+   ctx.fillStyle='#9dbecf';ctx.textAlign='left';
+   ctx.fillText(fmt(r[state.metric])+' '+unit,padL+bw+8,y+rowH*0.62);
+ });
+ ctx.textAlign='left';
+}
+
+/* ---------- 控制 ---------- */
+var regionBtns=$('regionBtns');
+['全部','北','中','南','東'].forEach(function(k){
+ var b=document.createElement('button');b.type='button';
+ b.textContent=k==='全部'?'全部地區':k+'部';b.setAttribute('data-region',k);
+ if(k==='全部')b.classList.add('active');
+ b.addEventListener('click',function(){
+   state.region=k;
+   Array.prototype.forEach.call(regionBtns.children,function(x){x.classList.toggle('active',x.getAttribute('data-region')===k);});
+   renderList();
+ });
+ regionBtns.appendChild(b);
+});
+$('searchInput').addEventListener('input',function(){state.search=this.value;renderList();});
+$('sortSelect').addEventListener('change',function(){state.sort=this.value;renderList();});
+Array.prototype.forEach.call(document.querySelectorAll('#metricBtns button'),function(b){
+ b.addEventListener('click',function(){
+   state.metric=b.getAttribute('data-metric');
+   Array.prototype.forEach.call(document.querySelectorAll('#metricBtns button'),function(x){x.classList.toggle('active',x===b);});
+   drawCompare();
+ });
+});
+
+/* ---------- 測驗 ---------- */
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+var QUIZ_TYPES=[
+ {key:'length',q:'下列哪一條河川最長？',unit:'km'},
+ {key:'basin',q:'下列哪一條河川流域面積最大？',unit:'km²'},
+ {key:'flow',q:'下列哪一條河川平均流量量級最大？',unit:'m³/s'}
+];
+function makeQuiz(rng){
+ rng=rng||Math.random;
+ var type=QUIZ_TYPES[Math.floor(rng()*QUIZ_TYPES.length)];
+ var pool=RIVERS.slice(),opts=[];
+ while(opts.length<4){opts.push(pool.splice(Math.floor(rng()*pool.length),1)[0]);}
+ var answer=opts.reduce(function(a,r){return r[type.key]>a[type.key]?r:a;});
+ return{type:type,options:opts,answerId:answer.id};
+}
+function newQuiz(rng){
+ var quiz=makeQuiz(rng);
+ state.quiz.current=quiz;state.quiz.locked=false;
+ $('quizQ').textContent=quiz.type.q;
+ $('quizFeedback').textContent='';
+ $('quizOpts').innerHTML=quiz.options.map(function(r){
+   return '<button type="button" data-quiz="'+r.id+'">'+r.name+'</button>';
+ }).join('');
+ Array.prototype.forEach.call(document.querySelectorAll('[data-quiz]'),function(b){
+   b.addEventListener('click',function(){answerQuiz(b.getAttribute('data-quiz'));});
+ });
+ return quiz;
+}
+function answerQuiz(id){
+ var quiz=state.quiz.current;
+ if(!quiz||state.quiz.locked)return false;
+ state.quiz.locked=true;state.quiz.answered++;
+ var correct=id===quiz.answerId;
+ if(correct)state.quiz.correct++;
+ var ans=byId(quiz.answerId);
+ Array.prototype.forEach.call(document.querySelectorAll('[data-quiz]'),function(b){
+   if(b.getAttribute('data-quiz')===quiz.answerId)b.classList.add('correct');
+   else if(b.getAttribute('data-quiz')===id)b.classList.add('wrong');
+ });
+ $('quizFeedback').textContent=(correct?'✅ 答對了！':'❌ 再想想——')+'答案是'+ans.name+'（約 '+fmt(ans[quiz.type.key])+' '+quiz.type.unit+'，約略值）。';
+ $('quizScore').textContent='答對 '+state.quiz.correct+' / '+state.quiz.answered+' 題';
+ return correct;
+}
+$('quizNext').addEventListener('click',function(){newQuiz();});
+
+/* ---------- 初始化 ---------- */
+var st=stats();
+$('statKpis').innerHTML=
+ '<div class="kpi"><b>'+st.count+' 條</b><span>收錄主要河川</span></div>'+
+ '<div class="kpi"><b>'+st.longest.name+' '+fmt(st.longest.length)+' km</b><span>最長（約）</span></div>'+
+ '<div class="kpi"><b>'+st.biggest.name+' '+fmt(st.biggest.basin)+' km²</b><span>流域最大（約）</span></div>'+
+ '<div class="kpi"><b>'+st.wettest.name+' '+fmt(st.wettest.flow)+' m³/s</b><span>平均流量量級最大（約）</span></div>'+
+ '<div class="kpi"><b>'+fmt(st.totalLength)+' km</b><span>24 條總長（約）</span></div>';
+buildMap();
+selectRiver(state.selectedId);
+newQuiz();
+
+window.__app={RIVERS:RIVERS,REGIONS:REGIONS,state:state,byId:byId,filterRivers:filterRivers,
+ sortRivers:sortRivers,stats:stats,compareData:compareData,selectRiver:selectRiver,
+ makeQuiz:makeQuiz,newQuiz:newQuiz,answerQuiz:answerQuiz,mulberry:mulberry,renderList:renderList};
+})();
+</script>
+</body>
+</html>
